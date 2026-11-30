@@ -1,0 +1,256 @@
+{
+  "name": "StockFlow | Encaminhar aprovadas",
+  "id": "StockFlowEmail",
+  "active": false,
+  "nodes": [
+    {
+      "parameters": {
+        "rule": {
+          "interval": [
+            {
+              "field": "minutes",
+              "minutesInterval": 1
+            }
+          ]
+        }
+      },
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "typeVersion": 1.2,
+      "position": [
+        0,
+        0
+      ],
+      "id": "Agendamento",
+      "name": "Agendamento"
+    },
+    {
+      "parameters": {},
+      "type": "n8n-nodes-base.manualTrigger",
+      "typeVersion": 1,
+      "position": [
+        0,
+        150
+      ],
+      "id": "Manual",
+      "name": "Manual"
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "http://127.0.0.1:3000/api/integracoes/n8n/reservar-email",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({ execucao_id: $workflow.id + ':' + $execution.id }) }}",
+        "options": {
+          "timeout": 20000
+        }
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        240,
+        50
+      ],
+      "id": "Reservar aprovada",
+      "name": "Reservar aprovada",
+      "credentials": {
+        "httpHeaderAuth": {
+          "name": "StockFlow API"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "existe",
+              "leftValue": "={{ $json.trabalho !== null }}",
+              "rightValue": "",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        465,
+        50
+      ],
+      "id": "tem-trabalho",
+      "name": "Tem trabalho?"
+    },
+    {
+      "parameters": {
+        "fromEmail": "stockflow@stockflow.test",
+        "toEmail": "estoque@stockflow.test",
+        "subject": "={{ '[StockFlow TESTE] ' + $json.trabalho.referencia + ' - Reposição aprovada' }}",
+        "emailFormat": "text",
+        "text": "={{ 'Notificação de teste. Nenhuma compra foi realizada.\\nReferência: ' + $json.trabalho.referencia + '\\nProduto: ' + $json.trabalho.produto + '\\nSKU: ' + $json.trabalho.sku + '\\nQuantidade aprovada: ' + $json.trabalho.quantidade }}",
+        "options": {
+          "appendAttribution": false
+        }
+      },
+      "type": "n8n-nodes-base.emailSend",
+      "typeVersion": 2.1,
+      "position": [
+        685,
+        0
+      ],
+      "id": "smtp",
+      "name": "Enviar ao SMTP de teste",
+      "onError": "continueErrorOutput",
+      "credentials": {
+        "smtp": {
+          "name": "StockFlow SMTP teste"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "http://127.0.0.1:3000/api/integracoes/n8n/finalizar-email",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({ execucao_id: $workflow.id + ':' + $execution.id, resultado: 'sucesso' }) }}",
+        "options": {
+          "timeout": 20000
+        }
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        920,
+        -55
+      ],
+      "id": "Registrar entrega",
+      "name": "Registrar entrega",
+      "credentials": {
+        "httpHeaderAuth": {
+          "name": "StockFlow API"
+        }
+      },
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 1000
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "http://127.0.0.1:3000/api/integracoes/n8n/finalizar-email",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({ execucao_id: $workflow.id + ':' + $execution.id, resultado: (/ECONNREFUSED|ENOTFOUND/.test(JSON.stringify($json.error || $json)) ? 'falha_confirmada' : 'entrega_incerta') }) }}",
+        "options": {
+          "timeout": 20000
+        }
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        920,
+        125
+      ],
+      "id": "Registrar falha",
+      "name": "Registrar falha",
+      "credentials": {
+        "httpHeaderAuth": {
+          "name": "StockFlow API"
+        }
+      },
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 1000
+    }
+  ],
+  "connections": {
+    "Agendamento": {
+      "main": [
+        [
+          {
+            "node": "Reservar aprovada",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Manual": {
+      "main": [
+        [
+          {
+            "node": "Reservar aprovada",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Reservar aprovada": {
+      "main": [
+        [
+          {
+            "node": "Tem trabalho?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Tem trabalho?": {
+      "main": [
+        [
+          {
+            "node": "Enviar ao SMTP de teste",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        []
+      ]
+    },
+    "Enviar ao SMTP de teste": {
+      "main": [
+        [
+          {
+            "node": "Registrar entrega",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Registrar falha",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1",
+    "executionTimeout": 120,
+    "timezone": "America/Sao_Paulo"
+  },
+  "pinData": {}
+}

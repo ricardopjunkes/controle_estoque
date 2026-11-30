@@ -28,6 +28,8 @@ model produtos {
   categorias     categorias?     @relation(fields: [categoria_id], references: [id], onDelete: NoAction, onUpdate: NoAction)
   fornecedores   fornecedores?   @relation(fields: [fornecedor_id], references: [id], onDelete: NoAction, onUpdate: NoAction)
   movimentacoes  movimentacoes[]
+  reposicoes     reposicoes[]
+  analises_estoque analises_estoque[]
 
   @@index([categoria_id])
   @@index([fornecedor_id])
@@ -48,6 +50,7 @@ model movimentacoes {
 
   @@index([produto_id, id])
   @@index([data_movimentacao, id])
+  @@index([produto_id, data_movimentacao])
 }
 
 enum Papel {
@@ -57,12 +60,94 @@ enum Papel {
 }
 
 model usuarios {
-  id            Int             @id @default(autoincrement())
-  email         String          @unique @db.VarChar(254)
-  senha_hash    String
-  papel         Papel
-  sessoes       sessoes[]
-  movimentacoes movimentacoes[]
+  id                Int                 @id @default(autoincrement())
+  email             String              @unique @db.VarChar(254)
+  senha_hash        String
+  papel             Papel
+  sessoes           sessoes[]
+  movimentacoes     movimentacoes[]
+  reposicao_eventos reposicao_eventos[]
+  analises_estoque analises_estoque[]
+}
+
+model analises_estoque {
+  id              Int       @id @default(autoincrement())
+  produto_id      Int
+  usuario_id      Int?
+  origem          String    @db.VarChar(12)
+  chave_n8n       String?   @unique @db.VarChar(140)
+  status          String    @db.VarChar(12)
+  modelo          String    @db.VarChar(100)
+  assinatura      String?   @db.VarChar(64)
+  ferramentas     Json      @default("[]")
+  resultado       Json?
+  erro            String?   @db.VarChar(255)
+  entrada_tokens  Int?
+  saida_tokens    Int?
+  criado_em       DateTime  @default(now()) @db.Timestamptz(6)
+  finalizado_em   DateTime? @db.Timestamptz(6)
+  produtos        produtos  @relation(fields: [produto_id], references: [id], onDelete: NoAction, onUpdate: NoAction)
+  usuarios        usuarios? @relation(fields: [usuario_id], references: [id], onDelete: NoAction, onUpdate: NoAction)
+
+  @@index([produto_id, id])
+  @@index([criado_em])
+}
+
+model documentos_estoque {
+  id            Int     @id @default(autoincrement())
+  titulo        String  @db.VarChar(140)
+  versao        String  @db.VarChar(20)
+  conteudo      String
+  demonstracao  Boolean @default(true)
+}
+
+model reposicoes {
+  id                  Int                   @id @default(autoincrement())
+  produto_id          Int
+  assinatura          String                @db.VarChar(64)
+  quantidade          Int
+  recomendacao        Json
+  origem              String                @db.VarChar(12)
+  status              String                @default("pendente") @db.VarChar(16)
+  criado_em           DateTime              @default(now()) @db.Timestamptz(6)
+  envio_status        String?               @db.VarChar(16)
+  tentativas          Int                   @default(0)
+  proxima_tentativa   DateTime?             @db.Timestamptz(6)
+  lease_ate           DateTime?             @db.Timestamptz(6)
+  produtos            produtos              @relation(fields: [produto_id], references: [id], onDelete: NoAction, onUpdate: NoAction)
+  reposicao_eventos   reposicao_eventos[]
+  automacao_execucoes automacao_execucoes[]
+
+  @@unique([produto_id, assinatura])
+  @@index([envio_status, proxima_tentativa])
+}
+
+model reposicao_eventos {
+  id            Int        @id @default(autoincrement())
+  reposicao_id  Int
+  usuario_id    Int?
+  acao          String     @db.VarChar(24)
+  justificativa String?    @db.VarChar(500)
+  criado_em     DateTime   @default(now()) @db.Timestamptz(6)
+  reposicoes    reposicoes @relation(fields: [reposicao_id], references: [id], onDelete: NoAction, onUpdate: NoAction)
+  usuarios      usuarios?  @relation(fields: [usuario_id], references: [id], onDelete: NoAction, onUpdate: NoAction)
+
+  @@index([reposicao_id, id])
+}
+
+model automacao_execucoes {
+  id            Int         @id @default(autoincrement())
+  chave         String      @unique @db.VarChar(160)
+  tipo          String      @db.VarChar(12)
+  reposicao_id  Int?
+  status        String      @db.VarChar(16)
+  detalhe       String?     @db.VarChar(200)
+  registrados   Int?
+  iniciada_em   DateTime    @default(now()) @db.Timestamptz(6)
+  finalizada_em DateTime?   @db.Timestamptz(6)
+  reposicoes    reposicoes? @relation(fields: [reposicao_id], references: [id], onDelete: NoAction, onUpdate: NoAction)
+
+  @@index([reposicao_id, id])
 }
 
 model sessoes {

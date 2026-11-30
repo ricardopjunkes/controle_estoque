@@ -15,9 +15,10 @@
     "dev:web": "vite",
     "build": "vite build",
     "preview": "vite preview",
-    "test": "node --test backend/tests/integration.test.ts"
+    "test": "node --test backend/tests/integration.test.ts backend/tests/recomendacao.test.ts backend/tests/reposicao.test.ts backend/tests/inteligencia.test.ts"
   },
   "dependencies": {
+    "@modelcontextprotocol/sdk": "^1.32.2",
     "@prisma/adapter-pg": "^7.10.1",
     "@prisma/client": "^7.10.1",
     "dotenv": "^16.4.5",

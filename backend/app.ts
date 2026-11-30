@@ -2,6 +2,8 @@ import express from 'express';
 import api from './routes/index.ts';
 import { ErroHttp, tratarErro } from './middlewares/http.ts';
 import { prisma } from './db.ts';
+import { rotasN8n } from './routes/reposicao.ts';
+import { mcpHttp } from './routes/inteligencia.ts';
 
 export function criarApp() {
     const app = express();
@@ -24,6 +26,8 @@ export function criarApp() {
         }
     });
     app.use(express.json({ limit: '16kb' }));
+    app.use('/api/integracoes/n8n', rotasN8n);
+    app.use('/api/mcp', mcpHttp);
     app.use('/api', api);
     app.use(api);
     app.use((_req, _res, next) => next(new ErroHttp(404, 'Rota não encontrada.')));

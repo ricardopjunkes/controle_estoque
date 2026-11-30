@@ -213,6 +213,10 @@ a.product-cell:hover { color: var(--accent); }
 .settings-panel dd { overflow-wrap: anywhere; color: var(--text); font-weight: 650; }
 .theme-choices { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 14px; }
 .muted { color: var(--muted); }
+.audit-list { min-width: 180px; max-width: 320px; margin: 8px 0 0; padding-left: 16px; list-style: disc; color: var(--muted); }
+.audit-list li + li { margin-top: 6px; }
+.inteligencia-detalhes { width: min(370px, 70vw); padding-block: 12px; }
+.inteligencia-evidencia { white-space: pre-wrap; overflow-wrap: anywhere; color: var(--muted); max-height: 170px; overflow: auto; }
 .center-screen { display: grid; place-items: center; min-height: 100dvh; }
 .skip-link { position: fixed; z-index: 30; left: 12px; top: 10px; padding: 10px; color: var(--text); background: var(--surface); transform: translateY(-150%); }
 .skip-link:focus { transform: translateY(0); }

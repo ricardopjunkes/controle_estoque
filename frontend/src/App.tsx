@@ -6,6 +6,9 @@ import type { Usuario } from './api';
 import { Button, Feedback, Field, IconButton, Loading, Result, SearchField, texto } from './ui';
 import { Categorias, Fornecedores, Produtos } from './Catalog';
 import { EstoqueBaixo, Movimentacoes, Relatorios, Usuarios } from './Operations';
+import { Automacoes, Reposicoes } from './Reposicao';
+import { BrainCircuit, ClipboardList, Workflow } from 'lucide-react';
+import { Inteligencia } from './Inteligencia';
 
 const Dashboard = lazy(() => import('./Dashboard'));
 const navegacao = [
@@ -15,10 +18,13 @@ const navegacao = [
         { id: 'categorias', titulo: 'Categorias', icon: Tags },
         { id: 'fornecedores', titulo: 'Fornecedores', icon: Truck },
         { id: 'movimentacoes', titulo: 'Movimentações', icon: ArrowDownUp },
-        { id: 'estoque-baixo', titulo: 'Estoque baixo', icon: CircleAlert }
+        { id: 'estoque-baixo', titulo: 'Estoque baixo', icon: CircleAlert },
+        { id: 'reposicoes', titulo: 'Reposições', icon: ClipboardList }
     ] },
     { rotulo: 'Gestão', itens: [
         { id: 'relatorios', titulo: 'Relatórios', icon: ChartNoAxesCombined },
+        { id: 'automacoes', titulo: 'Automações', icon: Workflow },
+        { id: 'inteligencia', titulo: 'Inteligência de estoque', icon: BrainCircuit },
         { id: 'usuarios', titulo: 'Usuários', icon: Users },
         { id: 'configuracoes', titulo: 'Configurações', icon: Settings }
     ] }
@@ -115,7 +121,8 @@ function Workspace({ usuario, tema, setTema, onLogout }: {
     const [saindo, setSaindo] = useState(false);
     const gestor = usuario.papel !== 'operador';
     const admin = usuario.papel === 'administrador';
-    const item = navegacao.flatMap(grupo => [...grupo.itens]).find(item => item.id === atual.id && (item.id !== 'usuarios' || admin));
+    const visivel = (id: string) => (id !== 'usuarios' || admin) && (!['automacoes', 'inteligencia'].includes(id) || gestor);
+    const item = navegacao.flatMap(grupo => [...grupo.itens]).find(item => item.id === atual.id && visivel(item.id));
     const pagina = item?.id ?? 'dashboard';
     const titulo = item?.titulo ?? 'Dashboard';
 
@@ -156,6 +163,9 @@ function Workspace({ usuario, tema, setTema, onLogout }: {
         movimentacoes: <Movimentacoes permiteAjuste={gestor}/>,
         'estoque-baixo': <EstoqueBaixo/>,
         relatorios: <Relatorios/>,
+        reposicoes: <Reposicoes gestor={gestor}/>,
+        automacoes: gestor ? <Automacoes/> : null,
+        inteligencia: gestor ? <Inteligencia/> : null,
         usuarios: admin ? <Usuarios usuario={usuario}/> : null,
         configuracoes: <Configuracoes usuario={usuario} tema={tema} setTema={setTema}/>
     };
@@ -169,7 +179,7 @@ function Workspace({ usuario, tema, setTema, onLogout }: {
             </div>
             <nav aria-label="Menu principal">{navegacao.map(grupo => <div className="nav-group" key={grupo.rotulo}>
                 <p>{grupo.rotulo}</p>
-                {grupo.itens.filter(link => link.id !== 'usuarios' || admin).map(link =>
+                {grupo.itens.filter(link => visivel(link.id)).map(link =>
                     <a key={link.id} className="nav-link" href={'#' + link.id} aria-current={pagina === link.id ? 'page' : undefined} onClick={() => setMenu(false)}>
                         <link.icon size={18} strokeWidth={1.8}/><span>{link.titulo}</span>
                     </a>)}

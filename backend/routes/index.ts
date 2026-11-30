@@ -4,12 +4,16 @@ import * as catalogo from '../controllers/catalogo.ts';
 import * as estoque from '../controllers/estoque.ts';
 import { autenticar, limitarLogin, permitir, protegerOrigem } from '../middlewares/auth.ts';
 import { exigirJson } from '../middlewares/http.ts';
+import { rotasReposicao } from './reposicao.ts';
+import { inteligencia } from './inteligencia.ts';
 
 const api = Router();
 const gerenciar = permitir('administrador', 'gestor');
 
 api.use((_req, res, next) => { res.set('Cache-Control', 'no-store'); next(); });
 api.use(protegerOrigem, exigirJson);
+api.use(rotasReposicao);
+api.use(inteligencia);
 api.post('/auth/login', limitarLogin, auth.entrar);
 api.post('/auth/logout', auth.sair);
 api.get('/auth/sessao', autenticar, auth.sessao);
